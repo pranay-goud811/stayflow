@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StayFlow Hosteler Portal</title>
+    <link rel="stylesheet" href="owner.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+    <!-- Dark Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">🎓 StayFlow Student</div>
+            <div class="prop-pill">
+                <span id="sidebarHostelName">Hostel</span>
+                <span id="sidebarHostelId" class="plan-badge">SF-ID</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <button class="nav-item active" data-view="overview" onclick="switchHsView('overview')">🏠 Room & Overview</button>
+            <button class="nav-item" data-view="mess" onclick="switchHsView('mess')">🍽️ Mess Menu & Review</button>
+            <button class="nav-item" data-view="fees" onclick="switchHsView('fees')">💰 My Fees & Receipts</button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="userAvatar">S</div>
+                <div>
+                    <div id="userNameDisplay" class="user-name">Student</div>
+                    <div id="userRoomDisplay" class="user-role">Room --</div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2 id="hsPageTitle">My Hostel Dashboard</h2>
+                <span id="liveDate" class="sub-date"></span>
+            </div>
+            <span id="hsUniqueBadge" class="badge badge-info" style="font-size:13px; padding:6px 12px;">ID: --</span>
+        </header>
+
+        <!-- 🚨 RED ALERT BANNER WHEN DUE DATE APPROACHES -->
+        <div id="redAlertBanner" class="red-alert-banner" style="display:none;">
+            <span id="redAlertText">🚨 Fee Due Alert!</span>
+            <button class="btn-primary-sm" style="background:#fff; color:#dc2626;" onclick="switchHsView('fees')">💳 Pay Now</button>
+        </div>
+
+        <!-- VIEW 1: ROOM & OVERVIEW -->
+        <section id="view-overview" class="view-section active">
+            <div class="kpi-grid">
+                <div class="kpi-card blue">
+                    <div class="kpi-label">My Room & Rent</div>
+                    <div class="kpi-value" id="hsRoomLabel">Room --</div>
+                    <div class="kpi-sub" id="hsMyFee">₹0 / month</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-label">Total Fee Paid</div>
+                    <div class="kpi-value" id="hsTotalPaid">₹0</div>
+                    <div class="kpi-sub">All recorded payments</div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-label">Pending Due</div>
+                    <div class="kpi-value" id="hsTotalPending">₹0</div>
+                    <div class="kpi-sub">Includes any old dues</div>
+                </div>
+                <div class="kpi-card indigo">
+                    <div class="kpi-label">Roommates</div>
+                    <div class="kpi-value" id="hsMatesCount">0</div>
+                    <div class="kpi-sub">Sharing this room</div>
+                </div>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>🚪 My Room & Infrastructure Details</h3></div>
+                    <div id="roomInfraBox" style="line-height:1.9; font-size:13.5px;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3>👥 My Roommates</h3></div>
+                    <div id="roommatesList" class="alert-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: TODAY'S MESS FOOD & DAILY REVIEW -->
+        <section id="view-mess" class="view-section">
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>🍽️ Today's Mess Food Menu</h3></div>
+                    <div id="messMenuBox" class="alert-list"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3>⭐ Rate Today's Food (Live to Owner)</h3></div>
+                    <form id="reviewForm" onsubmit="submitFoodReview(event)">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Meal</label>
+                                <select id="revMealType">
+                                    <option value="Breakfast">Breakfast</option>
+                                    <option value="Lunch">Lunch</option>
+                                    <option value="Snacks">Evening Snacks</option>
+                                    <option value="Dinner">Dinner</option>
+                                    <option value="Overall">Overall Day</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Rating (Stars)</label>
+                                <select id="revRating">
+                                    <option value="5">⭐⭐⭐⭐⭐ (5 - Excellent)</option>
+                                    <option value="4">⭐⭐⭐⭐ (4 - Good)</option>
+                                    <option value="3">⭐⭐⭐ (3 - Average)</option>
+                                    <option value="2">⭐⭐ (2 - Poor)</option>
+                                    <option value="1">⭐ (1 - Bad)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Your Daily Feedback / Review</label>
+                            <input type="text" id="revComment" placeholder="e.g., Lunch was great today, chapathis can be softer" required>
+                        </div>
+                        <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">📤 Submit Review to Owner</button>
+                    </form>
+
+                    <h4 style="margin:18px 0 10px; font-size:14px;">📝 My Submitted Reviews</h4>
+                    <div id="myReviewsList" class="alert-list" style="max-height:200px; overflow-y:auto;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: MY FEES & RECEIPTS -->
+        <section id="view-fees" class="view-section">
+            <div class="card">
+                <div class="card-header"><h3>💰 My Fee Ledger & Payment History</h3></div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Bill #</th>
+                                <th>Month</th>
+                                <th>Current Fee</th>
+                                <th>Old Due</th>
+                                <th>Total</th>
+                                <th>Paid</th>
+                                <th>Mode</th>
+                                <th>Pending</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hsFeesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- MODAL: DYNAMIC UPI QR CODE FOR HOSTELER -->
+<div id="hsQrModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:400px; text-align:center;">
+        <div class="modal-header"><h3>📱 Pay Hostel Fee via UPI</h3><button class="close-btn" onclick="document.getElementById('hsQrModal').style.display='none'">✖</button></div>
+        <p id="hsQrInfo" style="font-weight:700; color:#1e3a8a; margin-bottom:12px;"></p>
+        <div id="hsQrCanvas" style="display:flex; justify-content:center; padding:12px; background:#f8fafc; border-radius:10px; border:1px dashed #94a3b8;"></div>
+        <small id="hsQrHint" style="display:block; margin-top:10px; color:#475569;"></small>
+        <p style="font-size:12px; color:#16a34a; margin-top:8px;">Scan and pay via any UPI app, then share the payment screenshot with your Hostel Owner/Warden for verification.</p>
+    </div>
+</div>
+
+<!-- MODAL: PRINTABLE RENT RECEIPT -->
+<div id="receiptModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:600px;">
+        <div class="modal-header">
+            <h3>🧾 Hostel Fee Receipt</h3>
+            <div>
+                <button class="btn-primary-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+                <button class="close-btn" onclick="document.getElementById('receiptModal').style.display='none'" style="margin-left:8px;">✖</button>
+            </div>
+        </div>
+        <div id="printableReceiptArea" style="border:1px solid #cbd5e1; padding:22px; border-radius:8px;"></div>
+    </div>
+</div>
+
+<!-- FLOATING SMART CHATBOT -->
+<button class="chatbot-fab" onclick="toggleChatbot()">💬 StayFlow AI</button>
+<div id="chatbotWindow" class="chatbot-window" style="display:none;">
+    <div class="chat-header">
+        <span>🤖 StayFlow Student Help</span>
+        <button onclick="toggleChatbot()" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:700;">✖</button>
+    </div>
+    <div id="chatMessages" class="chat-body">
+        <div class="chat-msg bot">Hi! 👋 Ask me about today's mess menu or hostel fee updates.</div>
+        <div class="chat-chips">
+            <button onclick="askQuickChat('today menu')">🍽️ Today Menu?</button>
+            <button onclick="askQuickChat('pending fee')">💰 Hostel Dues?</button>
+        </div>
+    </div>
+    <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Ask anything..." onkeypress="if(event.key==='Enter') sendChat()">
+        <button onclick="sendChat()">Send</button>
+    </div>
+</div>
+
+<div id="toastBox" class="toast-box"></div>
+<script src="hosteler.js"></script>
+</body>
+</html>

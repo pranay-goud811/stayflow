@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StayFlow Hotel Owner Dashboard</title>
+    <link rel="stylesheet" href="owner.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">🛎️ StayFlow Hotel</div>
+            <div class="prop-pill">
+                <span id="sidebarHotelName">My Hotel</span>
+                <span class="plan-badge">HOTEL</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <button class="nav-item active" data-view="dashboard" onclick="switchHtlView('dashboard')">📊 Housekeeping & Overview</button>
+            <button class="nav-item" data-view="booking" onclick="switchHtlView('booking')">📅 Date Search & Booking</button>
+            <button class="nav-item" data-view="guests" onclick="switchHtlView('guests')">🧳 Guests & Final Bills</button>
+            <button class="nav-item" data-view="rooms" onclick="switchHtlView('rooms')">🛏️ Room Types & Pricing</button>
+            <button class="nav-item" data-view="food" onclick="switchHtlView('food')">🍽️ Menu & Room Service</button>
+            <button class="nav-item" data-view="settings" onclick="switchHtlView('settings')">⚙️ Hotel Settings</button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="userAvatar">H</div>
+                <div>
+                    <div id="userNameDisplay" class="user-name">Owner</div>
+                    <div class="user-role">HOTEL OWNER</div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2 id="pageTitle">Hotel Operations & Housekeeping</h2>
+                <span id="liveDate" class="sub-date"></span>
+            </div>
+            <button class="btn-primary-sm" onclick="switchHtlView('booking')">+ New Room Booking</button>
+        </header>
+
+        <!-- VIEW 1: OVERVIEW & COLOR-CODED HOUSEKEEPING BOARD -->
+        <section id="view-dashboard" class="view-section active">
+            <div class="kpi-grid">
+                <div class="kpi-card green">
+                    <div class="kpi-label">Available / Clean</div>
+                    <div class="kpi-value" id="kpiClean">0</div>
+                    <div class="kpi-sub">🟢 Ready for check-in</div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-label">Occupied Rooms</div>
+                    <div class="kpi-value" id="kpiOccupied">0</div>
+                    <div class="kpi-sub" id="kpiCheckedIn">🔴 0 Guests checked-in</div>
+                </div>
+                <div class="kpi-card" style="border-left-color:#eab308;">
+                    <div class="kpi-label">Needs Cleaning</div>
+                    <div class="kpi-value" id="kpiDirty">0</div>
+                    <div class="kpi-sub">🟡 Waiting housekeeping</div>
+                </div>
+                <div class="kpi-card blue">
+                    <div class="kpi-label">Revenue & Orders</div>
+                    <div class="kpi-value" id="kpiCollected">₹0</div>
+                    <div class="kpi-sub" id="kpiPendingMeta">₹0 Pending | 0 Food Orders</div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom:18px;">
+                <div class="card-header">
+                    <h3>🧹 Live Housekeeping Status Board (🟢 Clean | 🔴 Occupied | 🟡 Dirty)</h3>
+                    <button class="btn-link" onclick="loadHtlDashboard()">↻ Refresh</button>
+                </div>
+                <div id="housekeepingGrid" class="cards-grid-3"></div>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>📊 Room Status Breakdown</h3></div>
+                    <canvas id="hkChart" height="150"></canvas>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>🧳 Recent Guest Bookings</h3><button class="btn-link" onclick="switchHtlView('guests')">View All</button></div>
+                    <div id="recentBookingsList" class="alert-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: DATE-BASED AVAILABILITY SEARCH & DYNAMIC BOOKING -->
+        <section id="view-booking" class="view-section">
+            <div class="card" style="margin-bottom:18px;">
+                <div class="card-header"><h3>📅 Search Available Rooms & Dynamic Weekday/Weekend Rates</h3></div>
+                <div class="filter-strip" style="padding:0; border:none; margin-bottom:0; flex-wrap:wrap;">
+                    <div>
+                        <label style="font-size:11px; font-weight:600; display:block;">Check-In Date</label>
+                        <input type="date" id="searchInDate">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; font-weight:600; display:block;">Check-Out Date</label>
+                        <input type="date" id="searchOutDate">
+                    </div>
+                    <button class="btn-primary-sm" style="margin-top:16px; padding:10px 18px;" onclick="searchAvailableRooms()">🔍 Search Availability</button>
+                </div>
+            </div>
+
+            <div id="availableRoomsGrid" class="cards-grid-3"></div>
+        </section>
+
+        <!-- VIEW 3: GUESTS, CHECK-IN/OUT & CONSOLIDATED BILLING -->
+        <section id="view-guests" class="view-section">
+            <div class="card">
+                <div class="toolbar">
+                    <input type="text" id="guestSearch" placeholder="🔍 Search Booking ID (HTL-...), Guest Name, or Room..." oninput="renderBookingsTable()" style="max-width:380px;">
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Guest Details</th>
+                                <th>Room</th>
+                                <th>Stay Dates</th>
+                                <th>Charges Breakdown</th>
+                                <th>Paid / Pending</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: ROOM TYPES, PHOTOS & DYNAMIC PRICING -->
+        <section id="view-rooms" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h3>🛏️ Hotel Rooms, Photos & Weekday/Weekend Pricing</h3>
+                    <button class="btn-primary-sm" onclick="openHtlRoomModal()">+ Add Hotel Room</button>
+                </div>
+                <div id="hotelRoomsGrid" class="cards-grid-3"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: RESTAURANT MENU & ROOM SERVICE ORDERS -->
+        <section id="view-food" class="view-section">
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>📋 Hotel Restaurant Menu</h3></div>
+                    <form id="menuForm" onsubmit="addMenuItem(event)" style="margin-bottom:14px;">
+                        <div class="form-grid-2">
+                            <div class="form-group"><label>Item Name</label><input type="text" id="mnName" placeholder="e.g., Paneer Butter Masala" required></div>
+                            <div class="form-group">
+                                <label>Category</label>
+                                <select id="mnCategory">
+                                    <option value="Breakfast">Breakfast</option>
+                                    <option value="Starters">Starters</option>
+                                    <option value="Main Course" selected>Main Course</option>
+                                    <option value="Beverages">Beverages</option>
+                                    <option value="Desserts">Desserts</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Price (₹)</label><input type="number" id="mnPrice" required></div>
+                            <div class="form-group" style="display:flex; align-items:flex-end;">
+                                <button type="submit" class="btn-primary-sm" style="width:100%; padding:10px;">+ Add Menu Item</button>
+                            </div>
+                        </div>
+                    </form>
+                    <table class="data-table">
+                        <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Action</th></tr></thead>
+                        <tbody id="menuTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3>🛎️ Live Room Service Food Orders</h3></div>
+                    <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:14px;">
+                        <strong style="font-size:12.5px;">Quick Reception Order (Auto-adds to Room Bill):</strong>
+                        <div class="form-grid-2" style="margin-top:8px;">
+                            <select id="ordGuestSelect"></select>
+                            <select id="ordMenuSelect"></select>
+                        </div>
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <input type="number" id="ordQty" value="1" min="1" style="max-width:80px;">
+                            <button class="btn-primary-sm" style="flex:1;" onclick="placeReceptionOrder()">➕ Add Order to Room Bill</button>
+                        </div>
+                    </div>
+
+                    <div id="ordersListBox" class="alert-list" style="max-height:330px; overflow-y:auto;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 6: HOTEL SETTINGS -->
+        <section id="view-settings" class="view-section">
+            <div class="card" style="max-width:560px;">
+                <div class="card-header"><h3>⚙️ Hotel Profile & UPI Payment Settings</h3></div>
+                <form id="settingsForm" onsubmit="saveSettings(event)">
+                    <div class="form-group"><label>Hotel Name</label><input type="text" id="setHtlName" required></div>
+                    <div class="form-group"><label>Reception Phone</label><input type="text" id="setPhone" required></div>
+                    <div class="form-group"><label>Hotel Address</label><input type="text" id="setAddress" required></div>
+                    <div class="form-group"><label>Hotel UPI ID (For Guest QR Payments)</label><input type="text" id="setUpiId" placeholder="e.g., grandhotel@ybl"></div>
+                    <button type="submit" class="btn-primary-sm" style="padding:11px 22px;">💾 Save Hotel Settings</button>
+                </form>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- MODAL: ADD/EDIT HOTEL ROOM -->
+<div id="htlRoomModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header"><h3 id="htlRoomModalTitle">Add Hotel Room</h3><button class="close-btn" onclick="closeModal('htlRoomModal')">✖</button></div>
+        <form id="htlRoomForm" onsubmit="saveHtlRoom(event)">
+            <input type="hidden" id="hrId">
+            <div class="form-grid-2">
+                <div class="form-group"><label>Room Number *</label><input type="text" id="hrNumber" placeholder="e.g., 101" required></div>
+                <div class="form-group"><label>Floor Name</label><input type="text" id="hrFloor" placeholder="e.g., 1st Floor" required></div>
+                <div class="form-group">
+                    <label>Room Type *</label>
+                    <select id="hrType">
+                        <option value="Single">Single</option>
+                        <option value="Deluxe" selected>Deluxe</option>
+                        <option value="Suite">Suite</option>
+                        <option value="Family Room">Family Room</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Max Guests *</label><input type="number" id="hrGuests" value="2" required></div>
+                <div class="form-group"><label>Weekday Price / Night (₹) *</label><input type="number" id="hrWeekday" value="2500" required></div>
+                <div class="form-group"><label>Weekend Price / Night (₹) *</label><input type="number" id="hrWeekend" value="3500" required></div>
+                <div class="form-group"><label>Extra Person Charge / Night (₹)</label><input type="number" id="hrExtra" value="600" required></div>
+                <div class="form-group"><label>Amenities</label><input type="text" id="hrAmenities" value="AC, Wi-Fi, Smart TV, Breakfast" required></div>
+            </div>
+            <div class="form-group"><label>Room Photo (Optional)</label><input type="file" id="hrPhoto" accept="image/*"></div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">💾 Save Hotel Room</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: CREATE GUEST BOOKING -->
+<div id="bookingModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:560px;">
+        <div class="modal-header"><h3>🧳 Confirm Room Booking / Check-In</h3><button class="close-btn" onclick="closeModal('bookingModal')">✖</button></div>
+        <div id="bkSummaryBanner" style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:12.5px;"></div>
+        <form id="bookingForm" onsubmit="submitBooking(event)">
+            <input type="hidden" id="bkRoomId">
+            <div class="form-grid-2">
+                <div class="form-group"><label>Guest Full Name *</label><input type="text" id="bkName" required></div>
+                <div class="form-group"><label>Guest Email *</label><input type="email" id="bkEmail" required></div>
+                <div class="form-group"><label>Guest Phone *</label><input type="text" id="bkPhone" required></div>
+                <div class="form-group"><label>Extra Persons</label><input type="number" id="bkExtra" value="0" min="0"></div>
+            </div>
+            <div class="form-group"><label>Guest ID Proof Scan (Aadhaar / Passport Photo or PDF) *</label><input type="file" id="bkProof" accept="image/*,.pdf" required></div>
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+                <input type="checkbox" id="bkCheckInNow" style="width:auto;" checked>
+                <label for="bkCheckInNow" style="font-size:13px; font-weight:600; cursor:pointer;">Check-In Guest Immediately (Marks Room OCCUPIED 🔴)</label>
+            </div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:12px;">✅ Confirm Booking & Generate Guest ID</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: VIEW GUEST ID PROOF -->
+<div id="proofModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:650px;">
+        <div class="modal-header"><h3>🪪 Guest Identity Proof</h3><button class="close-btn" onclick="closeModal('proofModal')">✖</button></div>
+        <div id="proofContent"></div>
+    </div>
+</div>
+
+<!-- MODAL: PAY BILL + DYNAMIC UPI QR -->
+<div id="payModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:440px;">
+        <div class="modal-header"><h3>💳 Collect Hotel Bill Payment</h3><button class="close-btn" onclick="closeModal('payModal')">✖</button></div>
+        <input type="hidden" id="payBookingId">
+        <p id="payGuestLabel" style="margin-bottom:12px; font-weight:600; color:#1e3a8a;"></p>
+        <div class="form-group"><label>Amount Paying Now (₹)</label><input type="number" step="0.01" id="payAmount" oninput="renderDynamicUpiQr()" required></div>
+        <div class="form-group">
+            <label>Payment Mode</label>
+            <select id="payMode" onchange="renderDynamicUpiQr()">
+                <option value="UPI">📱 UPI (Show Dynamic QR Code)</option>
+                <option value="CASH">💵 Cash</option>
+                <option value="CARD">💳 Card</option>
+            </select>
+        </div>
+        <div id="upiQrBox" style="text-align:center; background:#f8fafc; padding:14px; border-radius:10px; border:1px dashed #94a3b8; margin-bottom:12px;">
+            <p style="font-size:12px; font-weight:700; margin-bottom:8px;">📲 Scan with PhonePe / GPay / Paytm</p>
+            <div id="upiQrCanvas" style="display:flex; justify-content:center;"></div>
+            <small id="upiIdHint" style="display:block; margin-top:6px; color:#64748b;"></small>
+        </div>
+        <button class="btn-primary-sm" style="width:100%; padding:12px; background:#16a34a;" onclick="submitHotelPayment()">✅ Confirm Payment</button>
+    </div>
+</div>
+
+<!-- MODAL: CONSOLIDATED HOTEL INVOICE -->
+<div id="invoiceModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:650px;">
+        <div class="modal-header">
+            <h3>🧾 Consolidated Hotel Tax Invoice</h3>
+            <div>
+                <button class="btn-primary-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+                <button class="close-btn" onclick="closeModal('invoiceModal')" style="margin-left:8px;">✖</button>
+            </div>
+        </div>
+        <div id="printableReceiptArea" style="border:1px solid #cbd5e1; padding:22px; border-radius:8px; background:#fff;"></div>
+    </div>
+</div>
+
+<div id="toastBox" class="toast-box"></div>
+<script src="hotel-owner.js"></script>
+<script src="stayflow-addons.js"></script>
+</body>
+</html>

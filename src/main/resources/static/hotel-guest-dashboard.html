@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StayFlow Hotel Guest Portal</title>
+    <link rel="stylesheet" href="owner.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">🛎️ StayFlow Hotel</div>
+            <div class="prop-pill">
+                <span id="sidebarHotelName">Hotel</span>
+                <span id="sidebarBookingId" class="plan-badge">HTL-ID</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <button class="nav-item active" data-view="stay" onclick="switchGuestView('stay')">🛏️ My Stay & Suite</button>
+            <button class="nav-item" data-view="roomservice" onclick="switchGuestView('roomservice')">🍽️ Order Room Service</button>
+            <button class="nav-item" data-view="bill" onclick="switchGuestView('bill')">🧾 Live Bill & Invoice</button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="userAvatar">G</div>
+                <div>
+                    <div id="userNameDisplay" class="user-name">Guest</div>
+                    <div id="userRoomDisplay" class="user-role">Room --</div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2>Welcome to Your Hotel Stay</h2>
+                <span id="liveDate" class="sub-date"></span>
+            </div>
+            <span id="guestBookingBadge" class="badge badge-info" style="font-size:13px; padding:6px 12px;">Booking ID: --</span>
+        </header>
+
+        <!-- VIEW 1: STAY & ROOM DETAILS -->
+        <section id="view-stay" class="view-section active">
+            <div class="kpi-grid">
+                <div class="kpi-card blue">
+                    <div class="kpi-label">Room & Type</div>
+                    <div class="kpi-value" id="gRoomLabel">Room --</div>
+                    <div class="kpi-sub" id="gRoomType">--</div>
+                </div>
+                <div class="kpi-card indigo">
+                    <div class="kpi-label">Stay Dates</div>
+                    <div class="kpi-value" id="gStayStatus" style="font-size:18px;">--</div>
+                    <div class="kpi-sub" id="gStayDates">--</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-label">Room + Food Total</div>
+                    <div class="kpi-value" id="gGrandTotal">₹0</div>
+                    <div class="kpi-sub" id="gBillBreakdown">Room: ₹0 | Food: ₹0</div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-label">Pending Balance</div>
+                    <div class="kpi-value" id="gPending">₹0</div>
+                    <div class="kpi-sub" id="gPaid">Paid: ₹0</div>
+                </div>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>🏨 Suite Details & Amenities</h3></div>
+                    <div id="gRoomPhotoBox" style="margin-bottom:12px;"></div>
+                    <div id="gStayDetailsBox" style="line-height:1.9; font-size:13.5px;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h3>🍽️ Recent Room Service Orders</h3></div>
+                    <div id="gRecentOrdersList" class="alert-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: ORDER ROOM SERVICE FOOD -->
+        <section id="view-roomservice" class="view-section">
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>📋 Hotel Restaurant Menu</h3></div>
+                    <div id="guestMenuGrid" class="alert-list" style="max-height:430px; overflow-y:auto;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>🛒 Room Service Order Tray</h3>
+                        <button class="btn-danger-sm" onclick="clearFoodCart()">Clear</button>
+                    </div>
+                    <div id="foodCartList" class="alert-list" style="margin-bottom:14px; min-height:140px;"></div>
+                    <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:700; margin-bottom:12px;">
+                        <span>Order Total:</span>
+                        <span id="foodCartTotal" style="color:#2563eb;">₹0.00</span>
+                    </div>
+                    <button class="btn-primary-sm" style="width:100%; padding:12px; background:#16a34a;" onclick="placeRoomServiceOrder()">🛎️ Order to Room (Add to Room Bill)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: LIVE CONSOLIDATED BILL & INVOICE -->
+        <section id="view-bill" class="view-section">
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>🧾 Live Consolidated Room Bill</h3>
+                        <button class="btn-primary-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+                    </div>
+                    <div id="printableReceiptArea" style="border:1px solid #cbd5e1; padding:20px; border-radius:8px; background:#fff;"></div>
+                </div>
+
+                <div class="card" style="text-align:center;">
+                    <div class="card-header"><h3>📱 Pay Balance via UPI QR</h3></div>
+                    <p id="gQrAmountLabel" style="font-weight:700; color:#1e3a8a; margin-bottom:12px;"></p>
+                    <div id="gQrCanvas" style="display:flex; justify-content:center; padding:14px; background:#f8fafc; border-radius:10px; border:1px dashed #94a3b8;"></div>
+                    <small id="gQrHint" style="display:block; margin-top:10px; color:#475569;"></small>
+                    <p style="font-size:12px; color:#16a34a; margin-top:8px;">Scan and pay via any UPI app, and show confirmation at reception during checkout.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="toastBox" class="toast-box"></div>
+<script src="hotel-guest.js"></script>
+<script src="stayflow-addons.js"></script>
+</body>
+</html>

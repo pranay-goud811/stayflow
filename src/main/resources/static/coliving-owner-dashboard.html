@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StayFlow Co-Living Owner Dashboard</title>
+    <link rel="stylesheet" href="owner.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">✨ StayFlow Co-Living</div>
+            <div class="prop-pill">
+                <span id="sidebarClName">Co-Living</span>
+                <span class="plan-badge">CO-LIVING</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <button class="nav-item active" data-view="dashboard" onclick="switchClView('dashboard')">📊 Overview</button>
+            <button class="nav-item" data-view="building" onclick="switchClView('building')">🏗️ Suites & Infra</button>
+            <button class="nav-item" data-view="residents" onclick="switchClView('residents')">🤝 Members & Matching</button>
+            <button class="nav-item" data-view="events" onclick="switchClView('events')">🎉 Community Events</button>
+            <button class="nav-item" data-view="amenities" onclick="switchClView('amenities')">🧺 Amenity Slots</button>
+            <button class="nav-item" data-view="tickets" onclick="switchClView('tickets')">🛠️ Maintenance Tickets</button>
+            <button class="nav-item" data-view="fees" onclick="switchClView('fees')">💰 Rent & Alerts</button>
+            <button class="nav-item" data-view="settings" onclick="switchClView('settings')">⚙️ Settings</button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="userAvatar">O</div>
+                <div>
+                    <div id="userNameDisplay" class="user-name">Owner</div>
+                    <div class="user-role">CO-LIVING OWNER</div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2 id="pageTitle">Co-Living Executive Overview</h2>
+                <span id="liveDate" class="sub-date"></span>
+            </div>
+            <button class="btn-primary-sm" onclick="switchClView('residents'); openColivingResidentModal();">+ Admit & Match Member</button>
+        </header>
+
+        <!-- VIEW 1: OVERVIEW -->
+        <section id="view-dashboard" class="view-section active">
+            <div class="card filter-strip">
+                <strong>📅 Analytics Filter:</strong>
+                <select id="dashMonthFilter" onchange="loadClDashboard()">
+                    <option value="0">All Months</option>
+                    <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                    <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                    <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                    <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                </select>
+                <select id="dashYearFilter" onchange="loadClDashboard()">
+                    <option value="0">All Years</option>
+                    <option value="2025">2025</option>
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card blue">
+                    <div class="kpi-label">Bed Occupancy</div>
+                    <div class="kpi-value" id="kpiBeds">0 / 0</div>
+                    <div class="kpi-sub" id="kpiBedsSub">0 Vacant Beds</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-label">Rent Collected</div>
+                    <div class="kpi-value" id="kpiCollected">₹0</div>
+                    <div class="kpi-sub" id="kpiPaidCount">0 Paid</div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-label">Pending Dues</div>
+                    <div class="kpi-value" id="kpiPending">₹0</div>
+                    <div class="kpi-sub" id="kpiUnpaidCount">0 Unpaid</div>
+                </div>
+                <div class="kpi-card indigo">
+                    <div class="kpi-label">Lifestyle & Tickets</div>
+                    <div class="kpi-value" id="kpiTickets">0 Open</div>
+                    <div class="kpi-sub" id="kpiLifestyleMeta">0 Events | 0 Bookings Today</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="card"><div class="card-header"><h3>🛏️ Occupancy Overview</h3></div><canvas id="occupancyChart" height="150"></canvas></div>
+                <div class="card"><div class="card-header"><h3>💰 Rent Collected vs Pending</h3></div><canvas id="feeChart" height="150"></canvas></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>🛠️ Recent Maintenance Requests</h3>
+                    <button class="btn-link" onclick="switchClView('tickets')">Manage All Tickets</button>
+                </div>
+                <div id="dashTicketsList" class="alert-list"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: SUITES & INFRA -->
+        <section id="view-building" class="view-section">
+            <div class="card" style="margin-bottom:18px;">
+                <div class="card-header"><h3>🏢 Floors, Lights & Cameras</h3><button class="btn-primary-sm" onclick="openFloorModal()">+ Add Floor</button></div>
+                <div id="floorsGrid" class="cards-grid-3"></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>🚪 Co-Living Suites / Rooms</h3><button class="btn-primary-sm" onclick="openRoomModal()">+ Add Suite / Room</button></div>
+                <div id="roomsGrid" class="cards-grid-3"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: MEMBERS & ROOMMATE MATCHING -->
+        <section id="view-residents" class="view-section">
+            <div class="card">
+                <div class="toolbar">
+                    <input type="text" id="resSearch" placeholder="🔍 Search Name, CL ID, Profession, or Room..." oninput="renderClResidents()" style="max-width:380px;">
+                    <button class="btn-primary-sm" onclick="openColivingResidentModal()">+ Admit & Match Member</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>CL ID</th><th>Member</th><th>Age & Profession</th><th>Lifestyle Habits</th><th>Room & Rent</th><th>ID Proof</th><th>Portal</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="clResidentsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: COMMUNITY EVENTS -->
+        <section id="view-events" class="view-section">
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>🎉 Create Community Event</h3></div>
+                    <form id="eventForm" onsubmit="createEvent(event)">
+                        <div class="form-group"><label>Event Title *</label><input type="text" id="evTitle" placeholder="e.g., Friday Rooftop Movie Night" required></div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Category</label>
+                                <select id="evCat">
+                                    <option value="Movie Night">🎬 Movie Night</option>
+                                    <option value="Game Night">🎮 Game Night</option>
+                                    <option value="Dinner">🍕 Community Dinner</option>
+                                    <option value="Fitness">🧘 Yoga / Fitness</option>
+                                    <option value="Networking">💼 Networking Mixer</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Venue *</label><input type="text" id="evVenue" placeholder="e.g., Terrace Lounge" required></div>
+                            <div class="form-group"><label>Event Date *</label><input type="date" id="evDate" required></div>
+                            <div class="form-group"><label>Event Time *</label><input type="text" id="evTime" placeholder="e.g., 07:30 PM" required></div>
+                        </div>
+                        <div class="form-group"><label>Description</label><input type="text" id="evDesc" placeholder="Snacks & drinks included!"></div>
+                        <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">📢 Publish Event</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>📅 Scheduled Events & RSVPs</h3></div>
+                    <div id="eventsListBox" class="alert-list" style="max-height:420px; overflow-y:auto;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: AMENITY SLOTS -->
+        <section id="view-amenities" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h3>🧺 Shared Amenities Slot Bookings</h3>
+                    <input type="date" id="amFilterDate" onchange="loadAmenitySchedule()" style="max-width:170px;">
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Amenity</th><th>Time Slot</th><th>Member & Room</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody id="amenitiesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 6: MAINTENANCE TICKETS (WITH PHOTO) -->
+        <section id="view-tickets" class="view-section">
+            <div class="card">
+                <div class="card-header"><h3>🛠️ Member Maintenance Tickets</h3></div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Ticket #</th><th>Member & Room</th><th>Issue & Priority</th><th>Description</th><th>Photo</th><th>Status & Remark</th><th>Update</th></tr></thead>
+                        <tbody id="ticketsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 7: FEES & ALERTS -->
+        <section id="view-fees" class="view-section">
+            <div class="card" style="margin-bottom:16px;">
+                <div class="toolbar">
+                    <div class="filter-strip" style="margin-bottom:0; padding:0; border:none;">
+                        <strong>Filter:</strong>
+                        <select id="feeMonthFilter" onchange="loadClFees()">
+                            <option value="0">All Months</option>
+                            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                        </select>
+                        <select id="feeYearFilter" onchange="loadClFees()">
+                            <option value="0">All Years</option><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option>
+                        </select>
+                    </div>
+                    <div class="filter-strip" style="margin-bottom:0; padding:0; border:none;">
+                        <select id="genMonth">
+                            <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                            <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                            <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                            <option value="10">Oct</option><option value="11">Nov</option><option value="12" selected>Dec</option>
+                        </select>
+                        <select id="genYear"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option></select>
+                        <button class="btn-primary-sm" onclick="generateClBills()">⚡ Generate Monthly Bills</button>
+                    </div>
+                </div>
+                <div class="fee-summary-bar">
+                    <span>✅ Paid: <strong id="feePaidCount">0</strong></span>
+                    <span>⏳ Unpaid: <strong id="feeUnpaidCount" style="color:#dc2626">0</strong></span>
+                    <span>💵 Collected: <strong id="feeCollectedSum" style="color:#16a34a">₹0</strong></span>
+                    <span>🚨 Pending: <strong id="feePendingSum" style="color:#dc2626">₹0</strong></span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Bill #</th><th>Member & Room</th><th>Month</th><th>Fee</th><th>Old Due</th><th>Total</th><th>Paid (Mode)</th><th>Pending</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="clFeesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 8: SETTINGS -->
+        <section id="view-settings" class="view-section">
+            <div class="card" style="max-width:560px;">
+                <div class="card-header"><h3>⚙️ Co-Living Property & UPI Settings</h3></div>
+                <form id="settingsForm" onsubmit="saveSettings(event)">
+                    <div class="form-group"><label>Property Name</label><input type="text" id="setClName" required></div>
+                    <div class="form-group"><label>Phone</label><input type="text" id="setPhone" required></div>
+                    <div class="form-group"><label>Address</label><input type="text" id="setAddress" required></div>
+                    <div class="form-group"><label>UPI ID (For Live QR Payments)</label><input type="text" id="setUpiId" placeholder="e.g., coliving@ybl"></div>
+                    <div class="form-group"><label>Monthly Due Day (1 - 28)</label><input type="number" id="setDueDay" min="1" max="28" required></div>
+                    <button type="submit" class="btn-primary-sm" style="padding:11px 22px;">💾 Save Settings</button>
+                </form>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- MODAL: FLOOR -->
+<div id="floorModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header"><h3 id="floorModalTitle">Add Floor</h3><button class="close-btn" onclick="closeModal('floorModal')">✖</button></div>
+        <form id="floorForm" onsubmit="saveFloor(event)">
+            <input type="hidden" id="flId">
+            <div class="form-group"><label>Floor Name</label><input type="text" id="flName" placeholder="e.g., 1st Floor" required></div>
+            <div class="form-grid-2">
+                <div class="form-group"><label>Total Floor Lights</label><input type="number" id="flTotalLights" value="4" required></div>
+                <div class="form-group"><label>Working Floor Lights</label><input type="number" id="flWorkLights" value="4" required></div>
+                <div class="form-group"><label>Total CCTV Cameras</label><input type="number" id="flTotalCams" value="2" required></div>
+                <div class="form-group"><label>Working CCTV Cameras</label><input type="number" id="flWorkCams" value="2" required></div>
+            </div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">💾 Save Floor</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: ROOM -->
+<div id="roomModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header"><h3 id="roomModalTitle">Add Co-Living Suite / Room</h3><button class="close-btn" onclick="closeModal('roomModal')">✖</button></div>
+        <form id="roomForm" onsubmit="saveRoom(event)">
+            <input type="hidden" id="rmId">
+            <div class="form-grid-2">
+                <div class="form-group"><label>Room / Suite Number</label><input type="text" id="rmNumber" placeholder="e.g., S-201" required></div>
+                <div class="form-group"><label>Floor</label><select id="rmFloorId" required></select></div>
+                <div class="form-group"><label>Sharing Type</label>
+                    <select id="rmSharing"><option value="Single Studio">Single Studio</option><option value="Twin Sharing" selected>Twin Sharing</option><option value="Triple Sharing">Triple Sharing</option></select>
+                </div>
+                <div class="form-group"><label>Bed Capacity</label><input type="number" id="rmCapacity" value="2" required></div>
+                <div class="form-group"><label>Monthly Rent per Bed (₹)</label><input type="number" id="rmFee" value="11000" required></div>
+                <div class="form-group"><label>Total Fans</label><input type="number" id="rmTotalFans" value="2" required></div>
+                <div class="form-group"><label>Working Fans</label><input type="number" id="rmWorkFans" value="2" required></div>
+                <div class="form-group"><label>Total Lights</label><input type="number" id="rmTotalLights" value="2" required></div>
+                <div class="form-group"><label>Working Lights</label><input type="number" id="rmWorkLights" value="2" required></div>
+            </div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">💾 Save Suite</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: ADMIT & SMART ROOMMATE MATCHING -->
+<div id="colivingResidentModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:670px;">
+        <div class="modal-header"><h3>🤝 Admit Member & Smart Roommate Matching</h3><button class="close-btn" onclick="closeModal('colivingResidentModal')">✖</button></div>
+        <form id="clResidentForm" onsubmit="admitClResident(event)">
+            <div class="form-grid-2">
+                <div class="form-group"><label>Full Name *</label><input type="text" id="clName" required></div>
+                <div class="form-group"><label>Email *</label><input type="email" id="clEmail" required></div>
+                <div class="form-group"><label>Mobile *</label><input type="text" id="clPhone" required></div>
+                <div class="form-group"><label>Age *</label><input type="number" id="clAge" value="24" onchange="findBestRoommateMatches()" required></div>
+                <div class="form-group"><label>Profession / Role *</label><input type="text" id="clProf" placeholder="e.g., Software Engineer" required></div>
+                <div class="form-group">
+                    <label>Sleep Schedule</label>
+                    <select id="clSleep" onchange="findBestRoommateMatches()"><option value="EARLY_BIRD">🌅 Early Bird</option><option value="NIGHT_OWL">🌙 Night Owl</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Diet Preference</label>
+                    <select id="clDiet" onchange="findBestRoommateMatches()"><option value="VEG">🥗 Vegetarian</option><option value="NON_VEG">🍗 Non-Veg</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Smoking Habit</label>
+                    <select id="clSmoke" onchange="findBestRoommateMatches()"><option value="NON_SMOKER">🚭 Non-Smoker</option><option value="SMOKER">🚬 Smoker</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Personality</label>
+                    <select id="clPers" onchange="findBestRoommateMatches()"><option value="QUIET">📚 Quiet & Focused</option><option value="SOCIAL">🎉 Social & Friendly</option></select>
+                </div>
+                <div class="form-group"><label>Joining Date *</label><input type="date" id="clJoinDate" required></div>
+            </div>
+
+            <div id="matchResultsBox" style="background:#f0fdf4; border:1px solid #86efac; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:12px;"></div>
+
+            <div class="form-grid-2">
+                <div class="form-group"><label>Select Matched Room *</label><select id="clRoomId" onchange="onClRoomChange()" required></select></div>
+                <div class="form-group"><label>Monthly Rent (₹) *</label><input type="number" id="clFee" required></div>
+                <div class="form-group"><label>Security Deposit (₹)</label><input type="number" id="clDeposit" value="10000"></div>
+                <div class="form-group"><label>Identity Proof (Photo/PDF) *</label><input type="file" id="clIdProof" accept="image/*,.pdf" required></div>
+            </div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:12px;">✅ Admit & Generate Co-Living ID</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: VIEW PROOF / TICKET PHOTO -->
+<div id="proofModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:650px;">
+        <div class="modal-header"><h3 id="proofModalTitle">Document Preview</h3><button class="close-btn" onclick="closeModal('proofModal')">✖</button></div>
+        <div id="proofContent"></div>
+    </div>
+</div>
+
+<!-- MODAL: PAY FEE + UPI QR -->
+<div id="payModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:440px;">
+        <div class="modal-header"><h3>💳 Record Co-Living Payment</h3><button class="close-btn" onclick="closeModal('payModal')">✖</button></div>
+        <input type="hidden" id="payFeeId">
+        <p id="payResidentLabel" style="margin-bottom:12px; font-weight:600; color:#1e3a8a;"></p>
+        <div class="form-group"><label>Amount Paying Now (₹)</label><input type="number" step="0.01" id="payAmount" oninput="renderDynamicUpiQr()" required></div>
+        <div class="form-group">
+            <label>Payment Mode</label>
+            <select id="payMode" onchange="renderDynamicUpiQr()">
+                <option value="UPI">📱 UPI (Show Dynamic QR Code)</option><option value="CASH">💵 Cash</option><option value="CARD">💳 Card</option>
+            </select>
+        </div>
+        <div id="upiQrBox" style="text-align:center; background:#f8fafc; padding:14px; border-radius:10px; border:1px dashed #94a3b8; margin-bottom:12px;">
+            <p style="font-size:12px; font-weight:700; margin-bottom:8px;">📲 Scan with PhonePe / GPay / Paytm</p>
+            <div id="upiQrCanvas" style="display:flex; justify-content:center;"></div>
+            <small id="upiIdHint" style="display:block; margin-top:6px; color:#64748b;"></small>
+        </div>
+        <button class="btn-primary-sm" style="width:100%; padding:12px; background:#16a34a;" onclick="submitClPayment()">✅ Confirm Payment</button>
+    </div>
+</div>
+
+<!-- MODAL: ALERT -->
+<div id="alertModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:480px;">
+        <div class="modal-header"><h3>🚨 Rent Alert Notification</h3><button class="close-btn" onclick="closeModal('alertModal')">✖</button></div>
+        <div id="alertEmailStatus" style="margin-bottom:10px; font-size:13px;"></div>
+        <pre id="alertPreviewText" style="background:#f1f5f9; padding:12px; border-radius:8px; font-size:12px; white-space:pre-wrap; margin-bottom:14px;"></pre>
+        <a id="waResBtn" target="_blank" class="btn-primary-sm" style="display:block; text-align:center; text-decoration:none; background:#16a34a; padding:10px;">💬 Send WhatsApp Reminder</a>
+    </div>
+</div>
+
+<!-- CHATBOT -->
+<button class="chatbot-fab" onclick="toggleChatbot()">💬 StayFlow AI</button>
+<div id="chatbotWindow" class="chatbot-window" style="display:none;">
+    <div class="chat-header"><span>🤖 StayFlow Assistant</span><button onclick="toggleChatbot()" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:700;">✖</button></div>
+    <div id="chatMessages" class="chat-body">
+        <div class="chat-msg bot">Hi Owner! 👋 Ask me about vacant beds or infrastructure status!</div>
+        <div class="chat-chips"><button onclick="askQuickChat('vacant beds')">🛏️ Vacant Beds?</button><button onclick="askQuickChat('infra status')">🛠️ Infra Status?</button></div>
+    </div>
+    <div class="chat-input-row"><input type="text" id="chatInput" placeholder="Ask anything..." onkeypress="if(event.key==='Enter') sendChat()"><button onclick="sendChat()">Send</button></div>
+</div>
+
+<div id="toastBox" class="toast-box"></div>
+<script src="coliving-owner.js"></script>
+<script src="stayflow-addons.js"></script>
+</body>
+</html>

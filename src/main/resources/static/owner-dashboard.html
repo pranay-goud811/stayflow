@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StayFlow Owner Dashboard - Hostel SaaS</title>
+    <link rel="stylesheet" href="owner.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+    <!-- Dark SaaS Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">🏢 StayFlow SaaS</div>
+            <div class="prop-pill">
+                <span id="sidebarHostelName">My Hostel</span>
+                <span class="plan-badge">HOSTEL</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">📊 Overview & Reviews</button>
+            <button class="nav-item" data-view="building" onclick="switchView('building')">🏗️ Building & Infra</button>
+            <button class="nav-item" data-view="hostelers" onclick="switchView('hostelers')">🎓 Hostelers & IDs</button>
+            <button class="nav-item" data-view="fees" onclick="switchView('fees')">💰 Fees & Alerts</button>
+            <button class="nav-item" data-view="workers" onclick="switchView('workers')">👷 Workers & Attendance</button>
+            <button class="nav-item" data-view="mess" onclick="switchView('mess')">🍽️ Daily Mess & Reviews</button>
+            <button class="nav-item" data-view="settings" onclick="switchView('settings')">⚙️ Hostel Settings</button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="userAvatar">O</div>
+                <div>
+                    <div id="userNameDisplay" class="user-name">Owner</div>
+                    <div class="user-role">HOSTEL OWNER</div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2 id="pageTitle">Executive Hostel Overview</h2>
+                <span id="liveDate" class="sub-date"></span>
+            </div>
+            <div class="topbar-actions">
+                <button class="btn-primary-sm" onclick="switchView('hostelers'); openHostelerModal();">+ Admit Hosteler</button>
+            </div>
+        </header>
+
+        <!-- VIEW 1: EXECUTIVE DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+            <div class="card filter-strip">
+                <strong>📅 Analytics Filter:</strong>
+                <select id="dashMonthFilter" onchange="loadDashboard()">
+                    <option value="0">All Months</option>
+                    <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                    <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                    <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                    <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                </select>
+                <select id="dashYearFilter" onchange="loadDashboard()">
+                    <option value="0">All Years</option>
+                    <option value="2025">2025</option>
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card blue">
+                    <div class="kpi-label">Bed Occupancy</div>
+                    <div class="kpi-value" id="kpiBeds">0 / 0</div>
+                    <div class="kpi-sub" id="kpiBedsSub">0 Vacant Beds</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-label">Fee Collected</div>
+                    <div class="kpi-value" id="kpiCollected">₹0</div>
+                    <div class="kpi-sub" id="kpiPaidCount">0 Hostelers Paid</div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-label">Pending Dues</div>
+                    <div class="kpi-value" id="kpiPending">₹0</div>
+                    <div class="kpi-sub" id="kpiUnpaidCount">0 Unpaid Hostelers</div>
+                </div>
+                <div class="kpi-card indigo">
+                    <div class="kpi-label">Staff & Food Score</div>
+                    <div class="kpi-value" id="kpiWorkers">0 / 0</div>
+                    <div class="kpi-sub" id="kpiFoodRating">⭐ 0.0 / 5 Mess Rating</div>
+                </div>
+            </div>
+
+            <!-- Infrastructure Health Strip -->
+            <div class="infra-grid">
+                <div class="infra-chip">🌀 Room Fans: <strong id="infraFansVal">0/0</strong></div>
+                <div class="infra-chip">💡 Room Lights: <strong id="infraLightsVal">0/0</strong></div>
+                <div class="infra-chip">🏮 Floor Lights: <strong id="infraFloorLightsVal">0/0</strong></div>
+                <div class="infra-chip">📹 CCTV Cameras: <strong id="infraCamerasVal">0/0</strong></div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="card">
+                    <div class="card-header"><h3>🛏️ Bed Occupancy Status</h3></div>
+                    <canvas id="occupancyChart" height="150"></canvas>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>💰 Fee Collection vs Pending</h3></div>
+                    <canvas id="feeChart" height="150"></canvas>
+                </div>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>🛠️ Infrastructure Fault Alerts</h3>
+                        <button class="btn-link" onclick="switchView('building')">Manage Infra</button>
+                    </div>
+                    <div id="infraAlertsList" class="alert-list"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>🍽️ Live Hosteler Food Reviews</h3>
+                        <button class="btn-link" onclick="switchView('mess')">All Reviews</button>
+                    </div>
+                    <div id="ownerFoodReviewsList" class="alert-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: BUILDING & INFRASTRUCTURE -->
+        <section id="view-building" class="view-section">
+            <div class="card" style="margin-bottom:18px;">
+                <div class="card-header">
+                    <h3>🏢 Floors, Floor Lights & CCTV Cameras</h3>
+                    <button class="btn-primary-sm" onclick="openFloorModal()">+ Add Floor</button>
+                </div>
+                <div id="floorsGrid" class="cards-grid-3"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>🚪 Rooms, Beds, Fans & Room Lights</h3>
+                    <button class="btn-primary-sm" onclick="openRoomModal()">+ Add Room</button>
+                </div>
+                <div id="roomsGrid" class="cards-grid-3"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: HOSTELERS & ID PROOFS -->
+        <section id="view-hostelers" class="view-section">
+            <div class="card">
+                <div class="toolbar">
+                    <input type="text" id="hostelerSearch" placeholder="🔍 Search Name, Hostel ID (SF-...), Room or Phone..." oninput="renderHostelersTable()" style="max-width:380px;">
+                    <button class="btn-primary-sm" onclick="openHostelerModal()">+ Admit New Hosteler</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Hostel ID</th>
+                                <th>Student Details</th>
+                                <th>Room & Fee</th>
+                                <th>Parent & Guardian</th>
+                                <th>Join / Leave Date</th>
+                                <th>ID Proofs</th>
+                                <th>Portal Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hostelersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: FEES, CARRY-FORWARD DUES & ALERTS -->
+        <section id="view-fees" class="view-section">
+            <div class="card" style="margin-bottom:16px;">
+                <div class="toolbar">
+                    <div class="filter-strip" style="margin-bottom:0; padding:0; border:none;">
+                        <strong>Filter:</strong>
+                        <select id="feeMonthFilter" onchange="loadFees()">
+                            <option value="0">All Months</option>
+                            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                        </select>
+                        <select id="feeYearFilter" onchange="loadFees()">
+                            <option value="0">All Years</option>
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
+                    <div class="filter-strip" style="margin-bottom:0; padding:0; border:none;">
+                        <select id="genMonth">
+                            <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                            <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                            <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                            <option value="10">Oct</option><option value="11">Nov</option><option value="12" selected>Dec</option>
+                        </select>
+                        <select id="genYear">
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                        <button class="btn-primary-sm" onclick="generateMonthlyFees()">⚡ Generate Monthly Bills</button>
+                    </div>
+                </div>
+
+                <div class="fee-summary-bar">
+                    <span>✅ Paid: <strong id="feePaidCount">0</strong></span>
+                    <span>⏳ Unpaid/Pending: <strong id="feeUnpaidCount" style="color:#dc2626">0</strong></span>
+                    <span>💵 Collected: <strong id="feeCollectedSum" style="color:#16a34a">₹0</strong></span>
+                    <span>🚨 Total Receivable: <strong id="feePendingSum" style="color:#dc2626">₹0</strong></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Bill #</th>
+                                <th>Hosteler & Room</th>
+                                <th>Month</th>
+                                <th>Current Fee</th>
+                                <th>Old Due</th>
+                                <th>Total Payable</th>
+                                <th>Paid (Mode)</th>
+                                <th>Pending</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: WORKERS & ATTENDANCE -->
+        <section id="view-workers" class="view-section">
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>👷 Add & Manage Workers</h3></div>
+                    <form id="workerForm" onsubmit="addWorker(event)" style="margin-bottom:16px;">
+                        <div class="form-grid-2">
+                            <div class="form-group"><label>Full Name</label><input type="text" id="wkName" required></div>
+                            <div class="form-group">
+                                <label>Role</label>
+                                <select id="wkRole">
+                                    <option value="Cook">Cook</option>
+                                    <option value="Watchman">Watchman</option>
+                                    <option value="Cleaner">Cleaner</option>
+                                    <option value="Warden">Warden</option>
+                                    <option value="Maintenance">Maintenance</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Phone</label><input type="text" id="wkPhone" required></div>
+                            <div class="form-group"><label>Monthly Salary (₹)</label><input type="number" id="wkSalary" required></div>
+                        </div>
+                        <button type="submit" class="btn-primary-sm" style="width:100%;">+ Add Worker</button>
+                    </form>
+                    <table class="data-table">
+                        <thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Salary</th><th>Action</th></tr></thead>
+                        <tbody id="workersTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>📅 Daily Worker Attendance</h3>
+                        <input type="date" id="attDate" onchange="loadAttendance()" style="max-width:160px;">
+                    </div>
+                    <table class="data-table">
+                        <thead><tr><th>Worker</th><th>Role</th><th>Today Status</th><th>Mark Attendance</th></tr></thead>
+                        <tbody id="attendanceTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 6: DAILY MESS MENU & FOOD REVIEWS -->
+        <section id="view-mess" class="view-section">
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header"><h3>🍽️ Set Daily Mess Food Menu</h3></div>
+                    <form id="messForm" onsubmit="saveMessMenu(event)">
+                        <div class="form-group"><label>Date</label><input type="date" id="messDate" required></div>
+                        <div class="form-group"><label>Breakfast (8:00 AM)</label><input type="text" id="messBreakfast" placeholder="e.g., Idli, Vada, Chutney & Tea" required></div>
+                        <div class="form-group"><label>Lunch (1:00 PM)</label><input type="text" id="messLunch" placeholder="e.g., Rice, Sambar, Aloo Fry, Curd" required></div>
+                        <div class="form-group"><label>Evening Snacks (5:00 PM)</label><input type="text" id="messSnacks" placeholder="e.g., Punugulu & Coffee" required></div>
+                        <div class="form-group"><label>Dinner (8:00 PM)</label><input type="text" id="messDinner" placeholder="e.g., Chapathi, Paneer Curry, Rice" required></div>
+                        <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">💾 Publish Mess Menu</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>⭐ Hosteler Food Reviews</h3>
+                        <span id="messAvgBadge" class="badge badge-ok">Avg: 0.0 ⭐</span>
+                    </div>
+                    <div id="messReviewsBody" class="alert-list" style="max-height:420px; overflow-y:auto;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 7: SETTINGS -->
+        <section id="view-settings" class="view-section">
+            <div class="card" style="max-width:580px;">
+                <div class="card-header"><h3>⚙️ Hostel Settings & Dynamic UPI Setup</h3></div>
+                <form id="settingsForm" onsubmit="saveSettings(event)">
+                    <div class="form-group"><label>Hostel Name</label><input type="text" id="setHostelName" required></div>
+                    <div class="form-group"><label>Owner Phone</label><input type="text" id="setPhone" required></div>
+                    <div class="form-group"><label>Hostel Address</label><input type="text" id="setAddress" required></div>
+                    <div class="form-group"><label>Hostel UPI ID (For Live QR Code Fee Collection)</label><input type="text" id="setUpiId" placeholder="e.g., hostelname@ybl or 9876543210@okaxis"></div>
+                    <div class="form-group"><label>Monthly Fee Due Day (1 - 28)</label><input type="number" id="setDueDay" min="1" max="28" required></div>
+                    <button type="submit" class="btn-primary-sm" style="padding:11px 22px;">💾 Save Settings</button>
+                </form>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- MODAL: ADD/EDIT FLOOR -->
+<div id="floorModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header"><h3 id="floorModalTitle">Add Floor</h3><button class="close-btn" onclick="closeModal('floorModal')">✖</button></div>
+        <form id="floorForm" onsubmit="saveFloor(event)">
+            <input type="hidden" id="flId">
+            <div class="form-group"><label>Floor Name</label><input type="text" id="flName" placeholder="e.g., 1st Floor" required></div>
+            <div class="form-grid-2">
+                <div class="form-group"><label>Total Floor Lights</label><input type="number" id="flTotalLights" value="4" required></div>
+                <div class="form-group"><label>Working Floor Lights</label><input type="number" id="flWorkLights" value="4" required></div>
+                <div class="form-group"><label>Total CCTV Cameras</label><input type="number" id="flTotalCams" value="2" required></div>
+                <div class="form-group"><label>Working CCTV Cameras</label><input type="number" id="flWorkCams" value="2" required></div>
+            </div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">💾 Save Floor</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: ADD/EDIT ROOM -->
+<div id="roomModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header"><h3 id="roomModalTitle">Add Room</h3><button class="close-btn" onclick="closeModal('roomModal')">✖</button></div>
+        <form id="roomForm" onsubmit="saveRoom(event)">
+            <input type="hidden" id="rmId">
+            <div class="form-grid-2">
+                <div class="form-group"><label>Room Number</label><input type="text" id="rmNumber" placeholder="e.g., 101" required></div>
+                <div class="form-group"><label>Select Floor</label><select id="rmFloorId" required></select></div>
+                <div class="form-group"><label>Bed Capacity (Students)</label><input type="number" id="rmCapacity" value="3" required></div>
+                <div class="form-group"><label>Monthly Fee per Bed (₹)</label><input type="number" id="rmFee" value="6500" required></div>
+                <div class="form-group"><label>Total Fans</label><input type="number" id="rmTotalFans" value="2" required></div>
+                <div class="form-group"><label>Working Fans</label><input type="number" id="rmWorkFans" value="2" required></div>
+                <div class="form-group"><label>Total Room Lights</label><input type="number" id="rmTotalLights" value="2" required></div>
+                <div class="form-group"><label>Working Room Lights</label><input type="number" id="rmWorkLights" value="2" required></div>
+            </div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:11px;">💾 Save Room</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: ADMIT HOSTELER + ID PROOFS -->
+<div id="hostelerModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:650px;">
+        <div class="modal-header"><h3>🎓 Admit Hosteler & Upload ID Proofs</h3><button class="close-btn" onclick="closeModal('hostelerModal')">✖</button></div>
+        <form id="hostelerForm" onsubmit="admitHosteler(event)">
+            <div class="form-grid-2">
+                <div class="form-group"><label>Student Full Name *</label><input type="text" id="hsName" required></div>
+                <div class="form-group"><label>Student Email *</label><input type="email" id="hsEmail" required></div>
+                <div class="form-group"><label>Student Mobile *</label><input type="text" id="hsPhone" required></div>
+                <div class="form-group"><label>Assign Room *</label><select id="hsRoomId" onchange="autoFillRoomFee()" required></select></div>
+                <div class="form-group"><label>Monthly Fee (₹) *</label><input type="number" id="hsFee" required></div>
+                <div class="form-group"><label>Joining Date *</label><input type="date" id="hsJoinDate" required></div>
+                <div class="form-group"><label>Expected Leaving Date</label><input type="date" id="hsLeaveDate"></div>
+                <div class="form-group"><label>Parent Name *</label><input type="text" id="hsParentName" required></div>
+                <div class="form-group"><label>Parent Mobile *</label><input type="text" id="hsParentPhone" required></div>
+                <div class="form-group"><label>Parent Email (For Fee Alerts)</label><input type="email" id="hsParentEmail"></div>
+                <div class="form-group"><label>Local Guardian Name</label><input type="text" id="hsGuardName"></div>
+                <div class="form-group"><label>Guardian Mobile</label><input type="text" id="hsGuardPhone"></div>
+                <div class="form-group"><label>Student ID Proof (Photo/PDF) *</label><input type="file" id="hsStudProof" accept="image/*,.pdf" required></div>
+                <div class="form-group"><label>Parent ID Proof (Photo/PDF) *</label><input type="file" id="hsParentProof" accept="image/*,.pdf" required></div>
+            </div>
+            <button type="submit" class="btn-primary-sm" style="width:100%; padding:12px; margin-top:8px;">✅ Admit & Generate Unique Hostel ID</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: VIEW REAL ID PROOFS -->
+<div id="proofModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:700px;">
+        <div class="modal-header"><h3>🪪 Verified Identity Proofs</h3><button class="close-btn" onclick="closeModal('proofModal')">✖</button></div>
+        <div id="proofContent"></div>
+    </div>
+</div>
+
+<!-- MODAL: PAY FEE + DYNAMIC UPI QR -->
+<div id="payModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:440px;">
+        <div class="modal-header"><h3>💳 Record Fee Payment</h3><button class="close-btn" onclick="closeModal('payModal')">✖</button></div>
+        <input type="hidden" id="payFeeId">
+        <p id="payHostelerLabel" style="margin-bottom:12px; font-weight:600; color:#1e3a8a;"></p>
+        <div class="form-group"><label>Amount Paying Now (₹)</label><input type="number" step="0.01" id="payAmount" oninput="renderDynamicUpiQr()" required></div>
+        <div class="form-group">
+            <label>Payment Mode</label>
+            <select id="payMode" onchange="renderDynamicUpiQr()">
+                <option value="UPI">📱 UPI (Show Dynamic QR Code)</option>
+                <option value="CASH">💵 Cash</option>
+                <option value="CARD">💳 Card / Bank Transfer</option>
+            </select>
+        </div>
+        <div id="upiQrBox" style="text-align:center; background:#f8fafc; padding:14px; border-radius:10px; border:1px dashed #94a3b8; margin-bottom:12px;">
+            <p style="font-size:12px; font-weight:700; margin-bottom:8px;">📲 Scan with PhonePe / GPay / Paytm</p>
+            <div id="upiQrCanvas" style="display:flex; justify-content:center;"></div>
+            <small id="upiIdHint" style="display:block; margin-top:6px; color:#64748b;"></small>
+        </div>
+        <button class="btn-primary-sm" style="width:100%; padding:12px; background:#16a34a;" onclick="submitPayment()">✅ Confirm Payment</button>
+    </div>
+</div>
+
+<!-- MODAL: ALERT SENT (EMAIL + WHATSAPP STUDENT & PARENT) -->
+<div id="alertModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:500px;">
+        <div class="modal-header"><h3>🚨 Fee Alert Notification</h3><button class="close-btn" onclick="closeModal('alertModal')">✖</button></div>
+        <div id="alertEmailStatus" style="margin-bottom:10px; font-size:13px;"></div>
+        <pre id="alertPreviewText" style="background:#f1f5f9; padding:12px; border-radius:8px; font-size:12px; white-space:pre-wrap; margin-bottom:14px;"></pre>
+        <div style="display:flex; gap:10px;">
+            <a id="waStudentBtn" target="_blank" class="btn-primary-sm" style="flex:1; text-align:center; text-decoration:none; background:#16a34a;">💬 WhatsApp Hosteler</a>
+            <a id="waParentBtn" target="_blank" class="btn-primary-sm" style="flex:1; text-align:center; text-decoration:none; background:#15803d;">💬 WhatsApp Parent</a>
+        </div>
+    </div>
+</div>
+
+<!-- FLOATING SMART CHATBOT -->
+<button class="chatbot-fab" onclick="toggleChatbot()">💬 StayFlow AI</button>
+<div id="chatbotWindow" class="chatbot-window" style="display:none;">
+    <div class="chat-header">
+        <span>🤖 StayFlow Assistant</span>
+        <button onclick="toggleChatbot()" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:700;">✖</button>
+    </div>
+    <div id="chatMessages" class="chat-body">
+        <div class="chat-msg bot">Hi Owner! 👋 Ask me about vacant beds, pending fees, infrastructure status, or today's mess menu.</div>
+        <div class="chat-chips">
+            <button onclick="askQuickChat('vacant beds')">🛏️ Vacant Beds?</button>
+            <button onclick="askQuickChat('pending fee')">💰 Pending Fees?</button>
+            <button onclick="askQuickChat('infra status')">🛠️ Faulty Fans/Lights?</button>
+            <button onclick="askQuickChat('today menu')">🍽️ Today Menu?</button>
+        </div>
+    </div>
+    <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Ask anything..." onkeypress="if(event.key==='Enter') sendChat()">
+        <button onclick="sendChat()">Send</button>
+    </div>
+</div>
+
+<div id="toastBox" class="toast-box"></div>
+<script src="owner.js"></script>
+<script src="stayflow-addons.js"></script>
+</body>
+</html>
